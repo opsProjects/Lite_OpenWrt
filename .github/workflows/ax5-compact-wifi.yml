@@ -1,0 +1,87 @@
+#========================================================================================================================
+# 红米 AX5 紧凑版带 WiFi 固件编译工作流
+# 参考：https://github.com/rmoyulong/Lite_OpenWrt 的 .github/workflows/ax5-compact.yml
+# 关键点：把 CORE_config 指向 Config/ax5-compact-wifi.config，
+# 该配置在原有 ax5-compact.config 基础上显式开启 ath11k 驱动/固件和 wpad，解决刷机后无 WiFi 的问题。
+# 使用前请把本文件放到你的仓库 .github/workflows/ 目录，并把 Config/ax5-compact-wifi.config 放到仓库 Config/ 目录。
+#========================================================================================================================
+name: ax5紧凑版带WiFi-满血nss
+
+on:
+  # UTC 时间；如需定时编译可取消 schedule 注释
+  workflow_dispatch:
+    inputs:
+      theme:
+        description: '主题'
+        required: true
+        default: 'material'
+        type: choice
+        options:
+        - material
+        - argon
+
+      OP_IP:
+        description: 'IP选项'
+        required: true
+        default: '192.168.31.1'
+        type: string
+
+      OP_router:
+        description: '路由器类型'
+        required: true
+        default: '主路由'
+        type: choice
+        options:
+        - 主路由
+        - 旁路由
+
+  # schedule:
+  #   - cron: 0 4 1,15 * *
+
+permissions: write-all
+
+jobs:
+  core_config:
+    # 沿用项目自带的公用编译核心
+    uses: ./.github/workflows/union-core.yml
+    with:
+      CORE_TARGET: Redmi_Ax5
+      CORE_THEME: ${{ github.event.inputs.theme }}
+      CORE_NAME: Redmi_Ax5
+      CORE_PW: password
+      CORE_IP: ${{ github.event.inputs.OP_IP }}
+      CORE_URL: https://github.com/VIKINGYFY/immortalwrt
+      CORE_BRANCH: main
+      CORE_tag_name: 紧凑带WiFi版
+      # 设备头部配置（保持原样）
+      CORE_header: qualcommax_ipq60xx_DEVICE_redmi_ax5.config
+      # 带 WiFi 的紧凑版编译配置（新增文件，需一并放入仓库 Config/ 目录）
+      CORE_config: ax5-compact-wifi.config
+      CORE_patch: false
+      CORE_patch_after: false
+      CORE_SOC_P1_SH: false
+      CORE_SOC_P2_SH: false
+      ########################################################
+      # 通用脚本 -- Scripts 目录（紧凑版使用 setup.sh）
+      CORE_DIY_P1_SH: setup.sh
+      ########################################################
+      # 固件通用设置
+      CORE_DIY_P2_SH: Settings.sh
+      ########################################################
+      # soc 初始化
+      CORE_DIY_P3_SH: universal_init.sh
+      ########################################################
+      CORE_DIY_P4_SH: false
+      CORE_remove: false
+      CORE_Files_SH: edit_files.sh
+      CORE_LINUX: 6.6.30
+      CORE_FILES: ax5/files
+      # 打包设置
+      kernel_repo: ophub/kernel
+      kernel_usage: stable
+      builder_name: ophub
+      auto_kernel: true
+      CORE_Pack: false
+      CORE_feeds_conf: false
+      CORE_META: openclash
+      OP_router: ${{ github.event.inputs.OP_router }}
