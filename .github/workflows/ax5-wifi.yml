@@ -3,7 +3,9 @@
 # 参考：https://github.com/rmoyulong/Lite_OpenWrt 的 .github/workflows/ax5-tiny.yml
 # 关键点：把 CORE_config 指向 Config/ax5-wifi.config，
 # 该配置在原有 ax5.config 基础上显式开启 ath11k 驱动/固件和 wpad，解决刷机后无 WiFi 的问题。
-# 使用前请把本文件放到你的仓库 .github/workflows/ 目录，并把 Config/ax5-wifi.config 放到仓库 Config/ 目录。
+# 运行时可选择是否安装 homeproxy 和 DDNS（由 Scripts/optional_toggle.sh 控制）。
+# 使用前请把本文件放到你的仓库 .github/workflows/ 目录，
+# 把 Config/ax5-wifi.config 放到 Config/，把 Scripts/optional_toggle.sh 放到 Scripts/。
 #========================================================================================================================
 name: ax5满血版带WiFi-满血nss
 
@@ -34,6 +36,24 @@ on:
         options:
         - 主路由
         - 旁路由
+
+      homeproxy:
+        description: '是否安装 homeproxy（yes=安装，no=不安装）'
+        required: true
+        default: 'yes'
+        type: choice
+        options:
+        - yes
+        - no
+
+      ddns:
+        description: '是否安装 DDNS（yes=安装，no=不安装）'
+        required: true
+        default: 'yes'
+        type: choice
+        options:
+        - yes
+        - no
 
   # schedule:
   #   - cron: 0 4 1,15 * *
@@ -71,7 +91,8 @@ jobs:
       # soc 初始化
       CORE_DIY_P3_SH: universal_init.sh
       ########################################################
-      CORE_DIY_P4_SH: false
+      # 可选组件开关（DDNS），在 .config 生成前按输入移除包目录
+      CORE_DIY_P4_SH: optional_toggle.sh
       CORE_remove: false
       CORE_Files_SH: edit_files.sh
       CORE_LINUX: 6.6.30
@@ -83,5 +104,6 @@ jobs:
       auto_kernel: true
       CORE_Pack: false
       CORE_feeds_conf: false
-      CORE_META: openclash
+      # 复用 CORE_META 传递 homeproxy / DDNS 选择给 optional_toggle.sh
+      CORE_META: homeproxy:${{ github.event.inputs.homeproxy }},ddns:${{ github.event.inputs.ddns }}
       OP_router: ${{ github.event.inputs.OP_router }}
